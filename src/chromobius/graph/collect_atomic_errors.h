@@ -26,18 +26,20 @@
 
 namespace chromobius {
 
-/// Finds errors of known a list of color/basis data for all detectors in the dem.
+/// Finds the basic errors that more complex errors can be decomposed into.
 ///
-/// The color/basis data is read from the 4th coordinate of each detector's
-/// coordinate data using the convention 0=XR 1=XG 2=XB 3=ZR 4=ZG 5=ZB.
+/// When several errors have the same symptoms but flip different observables, the
+/// most likely observable flip is kept. Identical errors (same symptoms and same
+/// observables) have their probabilities combined before making this comparison.
+/// Ties are broken in favor of the smallest observable mask. The result doesn't
+/// depend on the order of the errors in the dem.
 ///
 /// Args:
-///     dem: The detector error model to read detector data from.
-///     out_mobius_dem: Optional. If not set to null, transformed coordinate
-///         data for the mobius dem's detectors is appended to this dem.
+///     dem: The detector error model to read errors from.
+///     node_colors: Previously collected color and basis data, indexed by detector id.
 ///
 /// Returns:
-///     A vector containing the color and basis data, indexed by detector id.
+///     A map from the symptoms of each atomic error to the observables it flips.
 std::map<AtomicErrorKey, obsmask_int> collect_atomic_errors(
     const stim::DetectorErrorModel &dem, std::span<const ColorBasis> node_colors);
 

@@ -12,6 +12,7 @@ src/chromobius/decode/decoder.test.cc
 src/chromobius/decode/decoder_integration.test.cc
 src/chromobius/graph/charge_graph.test.cc
 src/chromobius/graph/choose_rgb_reps.test.cc
+src/chromobius/graph/collect_atomic_errors.test.cc
 src/chromobius/graph/drag_graph.test.cc
 src/chromobius/graph/euler_tours.test.cc
 src/chromobius/test_util.test.cc
