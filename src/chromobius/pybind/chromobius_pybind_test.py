@@ -79,3 +79,21 @@ def test_decoding():
 
 def test_empty():
     assert chromobius.compile_decoder_for_dem(stim.DetectorErrorModel()) is not None
+
+
+@pytest.mark.parametrize('dets', [[0], [0, 1], [0, 1, 2]])
+def test_parallel_errors_predict_most_likely_observables(dets):
+    targets = ' '.join(f'D{d}' for d in dets)
+    likely = f'error(0.32) {targets}'
+    unlikely = f'error(0.00005) {targets} L0'
+    coords = """
+        detector(0, 0, 0, 3) D0
+        detector(1, 0, 0, 4) D1
+        detector(0, 1, 0, 5) D2
+    """
+    shot = np.packbits([[d in dets for d in range(3)]], axis=1, bitorder='little')
+    for errors in [(likely, unlikely), (unlikely, likely)]:
+        dem = stim.DetectorErrorModel('\n'.join(errors) + coords)
+        decoder = chromobius.compile_decoder_for_dem(dem)
+        prediction = decoder.predict_obs_flips_from_dets_bit_packed(shot)
+        np.testing.assert_array_equal(prediction, [[0]])

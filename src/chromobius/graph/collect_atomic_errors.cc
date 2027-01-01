@@ -105,11 +105,36 @@ std::map<AtomicErrorKey, obsmask_int> chromobius::collect_atomic_errors(
     stim::SparseXorVec<node_offset_int> dets;
     std::map<AtomicErrorKey, obsmask_int> result;
 
+    // Errors can have the same symptoms but different observable flips. Track the probability of each variant.
+    std::map<std::pair<AtomicErrorKey, obsmask_int>, double> variant_probabilities;
+
     dem.iter_flatten_error_instructions([&](stim::DemInstruction instruction) {
         extract_obs_and_dets_from_error_instruction(instruction, &dets, &obs_flip, node_colors);
 
-        extract_atomic_errors_from_dem_error_instruction_dets(dets.sorted_items, obs_flip, node_colors, &result);
+        AtomicErrorKey key =
+            extract_atomic_errors_from_dem_error_instruction_dets(dets.sorted_items, obs_flip, node_colors, &result);
+        if (key.weight() > 0) {
+            // Combine independent identical errors into the probability that an odd number of them occur.
+            double &p1 = variant_probabilities[{key, obs_flip}];
+            double p2 = instruction.arg_data[0];
+            p1 = p1 * (1 - p2) + p2 * (1 - p1);
+        }
     });
+
+    // Keep the most likely observable flip for each set of symptoms. Ties (up to floating point error, which depends on
+    // the order that probabilities were combined) go to the smallest mask, so that the result doesn't depend on the
+    // order of the errors in the dem. This relies on variants being sorted by key and then by mask.
+    constexpr double TIE_TOLERANCE = 1e-9;
+    const AtomicErrorKey *prev_key = nullptr;
+    double best_p = 0;
+    for (const auto &[variant, p] : variant_probabilities) {
+        const auto &[key, variant_obs_flip] = variant;
+        if (prev_key == nullptr || *prev_key != key || p > best_p * (1 + TIE_TOLERANCE)) {
+            result[key] = variant_obs_flip;
+            best_p = p;
+        }
+        prev_key = &key;
+    }
 
     return result;
 }
